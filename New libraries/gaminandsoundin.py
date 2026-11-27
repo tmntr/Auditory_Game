@@ -27,16 +27,17 @@ class User:
 
 
 class AudioSwitch:
-    def __init__(self,phys):
+    def __init__(self,phys,startstate):
         self.phys = phys
         self.sounder = Sounder(self.phys)
-        self.gameObject = Switch(self.phys)
+        self.gameObject = Switch(self.phys,startstate)
 
 class AudioWall:
     def __init__(self,rectPhys):
         self.rectPhys = rectPhys
         self.sounder = Sounder(self.rectPhys)
         self.gameObject = Wall(self.rectPhys)
+
 
 class Disembodied:
     def __init__(self,x,y,soundfile,looping,w0 = 0.3):
@@ -60,10 +61,10 @@ class Game:
 
     def update(self,keys,deltatime):
         for item in self.links:
-            item.update()
+            item.update(self)
 
         self.user.player.control(keys,deltatime)
-        self.user.player.update(self.sounders)
+        self.user.player.update(self.sounders,self)
 
         killlist = []
         for item in self.disembodiedsounds:
@@ -77,9 +78,8 @@ class Game:
 
     def add_switch(self, x, y, startState, soundname):
         phys = Physical(x,y,0.3,0)
-        switch = AudioSwitch(phys)
+        switch = AudioSwitch(phys,startState)
         switch.sounder.set_sound_as_file(soundname)
-        switch.gameObject.state = startState
         self.sounders.append(switch)
 
     def add_wall(self,x,y,w,h,soundname):
@@ -95,8 +95,8 @@ class Game:
         apy = -1 * y + REALHEIGHT / 2
         pygame.draw.circle(screen, 'blue', (apx * MULTIPLIER, apy * MULTIPLIER), 1)
 
-    def one_time_play(self,x,y,soundname):
-        self.disembodiedsounds.append(Disembodied(x, y, soundname,False))
+    def one_time_play(self,x,y,soundname,w0 = 0.3):
+        self.disembodiedsounds.append(Disembodied(x, y, soundname,False,w0))
 
     def add_disembodied_voice(self,x,y,soundname):
         self.disembodiedsounds.append(Disembodied(x, y, soundname,True))
@@ -124,6 +124,48 @@ class Game:
             newlink = Link(self.sounders[index1].gameObject,self.sounders[index2].gameObject)
             self.links.append(newlink)
 
+def text_to_game(textfile,game):
+    '''
+
+    Parameters
+    ----------
+    textfile
+
+    Returns
+    -------
+    reads player position based only on 'player,x,y'
+    reads wall positions based on 'wall,x,y,w,h,soundname'
+    reads switch position based on 'switch,x,y,startstate,soundname'
+    reads linked objects based on indices from the order they were created
+    '''
+    with open(textfile,'r') as filey:
+        for line in filey.readlines():
+            liney = line.strip()
+            contents = liney.split(',')
+            if contents[0] == 'player':
+                game.user.phys.x,game.user.phys.y = float(contents[1]),float(contents[2])
+            elif contents[0] == 'wall':
+                x = float(contents[1])
+                y = float(contents[2])
+                w = float(contents[3])
+                h = float(contents[4])
+                if len(contents) >= 6:
+                    soundname = contents[5]
+                else:
+                    soundname = 'defaultwall.wav'
+                game.add_wall(x,y,w,h,soundname)
+
+            elif contents[0] == 'switch':
+                x = float(contents[1])
+                y = float(contents[2])
+                startstate = bool(contents[3])
+                soundname = contents[4]
+                game.add_switch(x,y,startstate,soundname)
+            elif contents[0] == 'link':
+                index1 = int(contents[1])
+                index2 = int(contents[2])
+                game.link(index1,index2)
+
 
 
 
@@ -136,12 +178,19 @@ flynn = User("Flynn")
 
 theGame = Game(flynn)
 
+text_to_game('setup.txt',theGame)
+
 #theGame.add_switch(0.1, 0, True, 'nestednicewaves.wav')
-theGame.add_wall(2,-2,4,9,'nestednicewaves.wav')
-theGame.add_switch(-1,1,True,'nestednicewaves.wav')
+# theGame.add_wall(-4,1,8,0.25,'nestednicewaves.wav')
+# theGame.add_switch(-1,3,True,'wakingbirds.wav')
+
+#theGame.add_disembodied_voice(0,-2,'wakingbirds.wav')
 
 theGame.link(0,1)
-theGame.one_time_play(0,0,"nestedpianoc.wav")
+# theGame.one_time_play(0,0,"nestedpianoc.wav")
+#
+# theGame.one_time_play(0,-2,'rooster.wav')
+
 
 def pygameCycle(game):
     time0 = 0

@@ -5,10 +5,10 @@ import time
 
 from spacing import Physical,PhysHead
 
-REALWIDTH = 20
-REALHEIGHT = 15
+REALWIDTH = 8
+REALHEIGHT = 8
 
-MULTIPLIER = 40
+MULTIPLIER = 120
 
 SCREENWIDTH = REALWIDTH*MULTIPLIER
 SCREENHEIGHT = REALHEIGHT*MULTIPLIER
@@ -49,14 +49,19 @@ class Player(GameObject):
         if keys[pygame.K_DOWN]:
             self.phys.movepolar(-1*self.speed*dtime,0)
 
-
+        if self.phys.x > REALWIDTH/2:
+            self.phys.x = REALWIDTH/2
+        if self.phys.y > REALHEIGHT/2:
+            self.phys.y = REALHEIGHT/2
+        if self.phys.x < -REALWIDTH/2:
+            self.phys.x = -REALWIDTH/2
+        if self.phys.y < -REALHEIGHT/2:
+            self.phys.y = -REALHEIGHT/2
 
         if keys[pygame.K_SPACE]:
             if not self.interactlastframe:
                 self.interact = True
                 self.interactlastframe = True
-                self.phys.rotate(math.pi)
-                print(self.phys.direction)
             else:
                 self.interact = False
         else:
@@ -92,12 +97,12 @@ class Player(GameObject):
         else:
             return False
 
-    def update(self,objects):
+    def update(self,objects,game):
         for thing in objects:
             if isinstance(thing.gameObject,Switch):
                 if self.interact:
                     if self.validswitch(thing.phys):
-                        thing.gameObject.switch()
+                        thing.gameObject.switch(game)
             elif isinstance(thing.gameObject,Wall):
 
                 if thing.rectPhys.dist(self.phys) < 1.5*self.phys.w0:
@@ -112,24 +117,26 @@ class Link:
     def __init__(self,thing1,thing2):
         self.thing1 = thing1
         self.thing2 = thing2
+        self.thing2.state = self.thing1.state
         self.thing1laststate = thing1.state
         self.thing2laststate = thing2.state
 
 
-    def update(self):
+
+    def update(self,game):
         if self.thing1.state != self.thing1laststate:
-            self.thing2.updatestate(self.thing1.state)
+            self.thing2.updatestate(self.thing1.state,game)
             self.thing1laststate = self.thing1.state
             self.thing2laststate = self.thing2.state
         if self.thing2.state != self.thing2laststate:
-            self.thing1.updatestate(self.thing2.state)
+            self.thing1.updatestate(self.thing2.state,game)
             self.thing1laststate = self.thing1.state
             self.thing2laststate = self.thing2.state
 
 
 
 class Switch(GameObject):
-    def __init__(self,phys,startstate = False):
+    def __init__(self,phys,startstate):
         if startstate:
             colour = "cyan"
         else:
@@ -137,11 +144,14 @@ class Switch(GameObject):
         super().__init__(phys,colour)
         self.state = startstate
 
-    def updatestate(self,newstate):
+    def updatestate(self,newstate,game):
         self.state = not newstate
-        self.switch
+        self.switch()
 
-    def switch(self):
+    def switch(self,game):
+        x = self.phys.x
+        y = self.phys.y
+        game.one_time_play(x,y,'nestedpianoc.wav',w0=0.1)
         if self.state:
             self.state = False
             self.colour = "red"
@@ -156,7 +166,7 @@ class Wall:
         self.colour = colour
         self.state = True
 
-    def updatestate(self,newstate):
+    def updatestate(self,newstate,game):
         self.state = newstate
         self.rectPhys.colliding = self.state
         if self.state:

@@ -76,7 +76,7 @@ class Sounder:
         self.done = False
 
 
-    def set_sound_as_file(self,filename):
+    def set_sound_as_file(self,filename,volume = 1):
 
         filedata = (read(filename).data).tolist()
         if len(filedata[0]) == 1:
@@ -88,6 +88,7 @@ class Sounder:
         loudest = max(sound)
         for i in range(0, len(sound)):
             sound[i] /= loudest
+            sound[i] *= volume
         self.sound = sound
         self.lsound = np.zeros(len(self.sound))
         self.rsound = np.zeros(len(self.sound))
@@ -195,15 +196,21 @@ class Profiler:
 
     def hrtf(self,soundsample,ophys):
         factor = ophys.how_obstructed_by_head(self.phys)
-        '''if random.randint(1,100) == 1 and isinstance(self.phys,Physical):
-            print(factor)'''
-        if factor < 0:
+        if random.randint(1,100) == 1 and isinstance(self.phys,Physical):
+            print(f"{factor},{ophys.side}")
 
-            newsample = ffting.triangleboostfreq(soundsample,2000,5000,2,700,20*factor)
-        else:
 
-            newsample = soundsample
+        newsample = ffting.triangleboostfreq(soundsample,2000,5000,2700,(factor)*17)
+
+
+
         return newsample
+
+    def phasereverse(self,soundsample,ophys):
+        if ophys.is_in_front(self.phys):
+           return soundsample * -1
+        else:
+            return soundsample
 
 
     def profile(self,sample,listener):
@@ -212,6 +219,7 @@ class Profiler:
             samplel = self.invsquare(samplel,listener.physl)
             samplel = self.attenuateoverdistance(samplel,listener.physl,'air')
             #samplel = self.hrtf(samplel,listener.physl)
+            samplel = self.phasereverse(samplel,listener.physl)
             sampler = sample
             sampler = self.invsquare(sampler,listener.physr)
             sampler = self.attenuateoverdistance(sampler,listener.physr,'air')

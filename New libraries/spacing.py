@@ -35,8 +35,14 @@ class Physical:
     #N.B. this should ideally only be used with physical objects with directions.
     #Used to
     def get_bearing(self,op):
-        dx = op.x - self.x
-        dy = op.y - self.y
+
+        if isinstance(op,RectPhysical):
+            ox,oy = op.findNearestPoint(self)
+        else:
+            ox = op.x
+            oy = op.y
+        dx = ox - self.x
+        dy = oy - self.y
         return math.atan2(dx,dy)
 
     def get_bearing_to_point(self,x,y):
@@ -78,13 +84,16 @@ class Physical:
         bearing = self.get_relative_bearing(op)
         sideways = 0
 
-        '''if self.side == "l":
-            sideways = math.sin(bearing)
+        if self.side == "l":
+
+            sideways = max([0,math.sin(bearing)])
+            if random.randint(1,10) == 1 and isinstance(op,Physical):
+                print(f"{bearing},{sideways}")
         else:
-            sideways =  -math.sin(bearing)'''
-        sideways = abs(math.sin(bearing))
-        frontness = self.how_in_front(op)
-        factor = sideways
+            sideways =  max([0,-math.sin(bearing)])
+        #sideways = abs(math.sin(bearing))
+        frontness = (1+self.how_in_front(op))/2
+        factor = 1-sideways**2
         if frontness < 0:
             factor *= frontness
 

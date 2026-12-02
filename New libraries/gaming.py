@@ -151,7 +151,7 @@ class Switch(GameObject):
     def switch(self,game):
         x = self.phys.x
         y = self.phys.y
-        game.one_time_play(x,y,'nestedpianoc.wav',w0=0.1)
+        game.one_time_play(x,y,'buttonpress.wav',w0=0.1)
         if self.state:
             self.state = False
             self.colour = "red"

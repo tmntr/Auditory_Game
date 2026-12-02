@@ -79,13 +79,13 @@ class Game:
     def add_switch(self, x, y, startState, soundname):
         phys = Physical(x,y,0.3,0)
         switch = AudioSwitch(phys,startState)
-        switch.sounder.set_sound_as_file(soundname)
+        switch.sounder.set_sound_as_file(soundname,0.5)
         self.sounders.append(switch)
 
     def add_wall(self,x,y,w,h,soundname):
         rectPhys = RectPhysical(x,y,w,h,0.5)
         wall = AudioWall(rectPhys)
-        wall.sounder.set_sound_as_file(soundname)
+        wall.sounder.set_sound_as_file(soundname,0.1)
         self.sounders.append(wall)
 
     def plot_point(self,screen,x,y):
@@ -186,7 +186,6 @@ text_to_game('setup.txt',theGame)
 
 #theGame.add_disembodied_voice(0,-2,'wakingbirds.wav')
 
-theGame.link(0,1)
 # theGame.one_time_play(0,0,"nestedpianoc.wav")
 #
 # theGame.one_time_play(0,-2,'rooster.wav')

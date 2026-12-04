@@ -62,10 +62,10 @@ class AudioManager:
 
 class Sounder:
     def __init__(self,phys,looping = True):
-        self.sound = np.array([])
-        self.lsound = np.array([])
-        self.rsound = np.array([])
-        self.tempsound = self.sound
+        self.sounds = [np.array([])]
+        self.lsound = [np.array([])]
+        self.rsound = [np.array([])]
+        self.whichsound = 0
         self.index = 0
         self.playing = True
         self.phys = phys
@@ -76,8 +76,11 @@ class Sounder:
         self.done = False
 
 
-    def set_sound_as_file(self,filename,volume = 1):
-
+    def set_sound_as_file(self,filename,index = 0, volume = 1.0):
+        while index >= len(self.sounds):
+            self.sounds.append(np.array([]))
+            self.lsound.append(np.array([]))
+            self.rsound.append(np.array([]))
         filedata = (read(filename).data).tolist()
         if len(filedata[0]) == 1:
             sound = [item[0] for item in filedata]
@@ -89,25 +92,26 @@ class Sounder:
         for i in range(0, len(sound)):
             sound[i] /= loudest
             sound[i] *= volume
-        self.sound = sound
-        self.lsound = np.zeros(len(self.sound))
-        self.rsound = np.zeros(len(self.sound))
+        self.sounds[index] = sound
+        self.lsound[index] = np.zeros(len(self.sounds[index]))
+        self.rsound[index] = np.zeros(len(self.sounds[index]))
+
 
 
     def sendFrame(self,manager,delayl=0.0,delayr=0.0):
         offsetl = delayl//SR
         offsetr = delayr//SR
-        framel = self.lsound[self.index]
-        framer = self.rsound[self.index]
+        framel = self.lsound[self.whichsound][self.index]
+        framer = self.rsound[self.whichsound][self.index]
         manager.queueSoundFrame(framel,framer,offsetl,offsetr)
 
     def sendChunk(self,f1,f2,manager,delayl=0.0,delayr=0.0):
         offsetl = delayl//SR
         offsetr = delayr//SR
 
+        chunkl = self.lsound[self.whichsound][f1:f2]
+        chunkr = self.rsound[self.whichsound][f1:f2]
 
-        chunkl = self.lsound[f1:f2]
-        chunkr = self.rsound[f1:f2]
 
         manager.queueSoundChunk(chunkl,chunkr,delayl,delayr)
 
@@ -118,16 +122,16 @@ class Sounder:
                 self.profile(listener)
                 delays = self.finddelays(listener)
                 f1 = self.index
-                f2 = min(self.index+self.updatespeed,len(self.sound))
+                f2 = min(self.index+self.updatespeed,len(self.sounds[self.whichsound]))
                 self.sendChunk(f1,f2,listener.manager,*delays)
-                if f2 == len(self.sound):
+                if f2 == len(self.sounds[self.whichsound]):
                     self.nextimportantframe = 0
                 else:
                     self.nextimportantframe = f2
-                if self.index >= len(self.sound):
+                if self.index >= len(self.sounds[self.whichsound]):
                     self.playing = False
             self.index += 1
-        if self.index > len(self.sound):
+        if self.index > len(self.sounds[self.whichsound]):
             if self.looping:
                 self.index = 0
             else:
@@ -163,14 +167,14 @@ class Sounder:
 
     def profile(self,listener):
         if self.index % self.updatespeed  == 0:
-            if self.index + self.updatespeed > len(self.sound):
-                finalindex = len(self.sound)
+            if self.index + self.updatespeed > len(self.sounds[self.whichsound]):
+                finalindex = len(self.sounds[self.whichsound])
             else:
                 finalindex = self.index + self.updatespeed
-            sample = np.array(self.sound[self.index:finalindex])
+            sample = np.array(self.sounds[self.whichsound][self.index:finalindex])
             (samplel,sampler) = self.profiler.profile(sample,listener)
-            self.lsound[self.index:finalindex] = samplel
-            self.rsound[self.index:finalindex] = sampler
+            self.lsound[self.whichsound][self.index:finalindex] = samplel
+            self.rsound[self.whichsound][self.index:finalindex] = sampler
 
 
 
@@ -207,11 +211,13 @@ class Profiler:
         return newsample
 
     def phasereverse(self,soundsample,ophys):
-        if ophys.is_in_front(self.phys):
-           return soundsample * -1
-        else:
-            return soundsample
-
+         # if not ophys.is_infront(self.phys):
+         #    return soundsample * -1
+         # else:
+         #     return soundsample
+        bearing = ophys.get_relative_bearing(self.phys)
+        newsample = ffting.phase_shift(soundsample,bearing)
+        return newsample
 
     def profile(self,sample,listener):
         if isinstance(listener,(Head)):
@@ -223,6 +229,7 @@ class Profiler:
             sampler = sample
             sampler = self.invsquare(sampler,listener.physr)
             sampler = self.attenuateoverdistance(sampler,listener.physr,'air')
+
             #sampler = self.hrtf(sampler,listener.physr)
         else:
             sample = self.invsquare(sample,listener.phys)

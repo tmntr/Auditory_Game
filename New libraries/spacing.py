@@ -9,7 +9,7 @@ import random
 
 #Creating a class that will allow basic spatial operations and comparisons to be made
 class Physical:
-    def __init__(self,x,y,w0=0.3,d=None,side = None):
+    def __init__(self,x,y,w0=0.01,d=None,side = None):
         self.x = x
         self.y = y
 
@@ -48,6 +48,7 @@ class Physical:
     def get_bearing_to_point(self,x,y):
         dx = self.x - x
         dy = self.y - y
+        return math.atan2(dx,dy)
 
     def rotate(self,amount):
         self.direction += amount

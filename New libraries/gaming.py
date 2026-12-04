@@ -151,20 +151,23 @@ class Switch(GameObject):
     def switch(self,game):
         x = self.phys.x
         y = self.phys.y
-        game.one_time_play(x,y,'buttonpress.wav',w0=0.1)
+
         if self.state:
+            game.one_time_play(x, y, 'buttonoff.wav', w0=0.1)
             self.state = False
             self.colour = "red"
         else:
+            game.one_time_play(x, y, 'buttonpress.wav', w0=0.1)
             self.state = True
             self.colour = "cyan"
 
 
 class Wall:
-    def __init__(self,rectPhys,colour = "black"):
+    def __init__(self,rectPhys,sounder = None,colour = "black"):
         self.rectPhys = rectPhys
         self.colour = colour
         self.state = True
+        self.sounder = sounder
 
     def updatestate(self,newstate,game):
         self.state = newstate
@@ -173,6 +176,8 @@ class Wall:
             self.colour = 'black'
         else:
             self.colour = 'gray'
+        if self.sounder != None:
+            self.sounder.whichsound = int(not(self.state))
 
     def draw(self,screen):
         #this drawing method puts 0,0 in the centre of the screen

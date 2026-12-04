@@ -36,11 +36,11 @@ class AudioWall:
     def __init__(self,rectPhys):
         self.rectPhys = rectPhys
         self.sounder = Sounder(self.rectPhys)
-        self.gameObject = Wall(self.rectPhys)
+        self.gameObject = Wall(self.rectPhys,self.sounder)
 
 
 class Disembodied:
-    def __init__(self,x,y,soundfile,looping,w0 = 0.3):
+    def __init__(self,x,y,soundfile,looping,w0 = 0.005):
         self.phys = Physical(x,y,w0)
         self.sounder = Sounder(self.phys,looping)
         self.sounder.set_sound_as_file(soundfile)
@@ -79,13 +79,14 @@ class Game:
     def add_switch(self, x, y, startState, soundname):
         phys = Physical(x,y,0.3,0)
         switch = AudioSwitch(phys,startState)
-        switch.sounder.set_sound_as_file(soundname,0.5)
+        switch.sounder.set_sound_as_file(soundname,0,0.2)
         self.sounders.append(switch)
 
     def add_wall(self,x,y,w,h,soundname):
         rectPhys = RectPhysical(x,y,w,h,0.5)
         wall = AudioWall(rectPhys)
-        wall.sounder.set_sound_as_file(soundname,0.1)
+        wall.sounder.set_sound_as_file(soundname,0,0.1)
+        wall.sounder.set_sound_as_file('walkwall.wav',1,0.1)
         self.sounders.append(wall)
 
     def plot_point(self,screen,x,y):

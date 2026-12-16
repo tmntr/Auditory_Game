@@ -72,7 +72,7 @@ class Sounder:
         self.phys = phys
         self.nextimportantframe = 0
         self.profiler = Profiler(phys)
-        self.updatespeed = SR//40
+        self.updatespeed = SR//100
         self.looping = looping
         self.done = False
 
@@ -119,16 +119,15 @@ class Sounder:
 
     def cycle(self,listener):
         if self.playing:
-            if self.nextimportantframe == self.index:
+            if self.index%self.updatespeed == 0:
                 self.profile(listener)
-                delays = self.finddelays(listener)
                 f1 = self.index
                 f2 = min(self.index+self.updatespeed,len(self.sounds[self.whichsound]))
-                self.sendChunk(f1,f2,listener.manager,*delays)
-                if f2 == len(self.sounds[self.whichsound]):
-                    self.nextimportantframe = 0
-                else:
-                    self.nextimportantframe = f2
+                self.sendChunk(f1,f2,listener.manager)
+                # if f2 == len(self.sounds[self.whichsound]):
+                #     self.nextimportantframe = 0
+                # else:
+                #     self.nextimportantframe = f2
                 if self.index >= len(self.sounds[self.whichsound]):
                     self.playing = False
             self.index += 1
@@ -178,20 +177,29 @@ class Sounder:
         sample = np.array(self.sounds[self.whichsound][self.index:finalindex])
         (samplel,sampler) = self.profiler.profile(sample,listener)
 
+        delayl,delayr = self.finddelays(listener)
+        offsetl,offsetr = int(delayl*SR),int(delayr*SR)
+        #middle = middleindex-self.index
+        if offsetr + finalindex < len(self.sounds[self.whichsound]):
+            self.rsound[self.whichsound][self.index+offsetr:finalindex+offsetr] = sampler[:]
+        else:
+            residual = offsetr+finalindex-len(self.sounds[self.whichsound])
+            self.rsound[self.whichsound][self.index+offsetr:] = sampler[:-residual]
+        if offsetl + finalindex < len(self.sounds[self.whichsound]):
+            self.lsound[self.whichsound][self.index+offsetl:finalindex+offsetl] = samplel[:]
+        else:
+            residual = offsetl + finalindex - len(self.sounds[self.whichsound])
+            self.lsound[self.whichsound][self.index+offsetl:] = samplel[:-residual]
 
 
-        middle = middleindex-self.index
-        self.lsound[self.whichsound][middleindex:finalindex] = samplel[middle:]
-        self.rsound[self.whichsound][middleindex:finalindex] = sampler[middle:]
-
-        for i in range(self.index,middleindex):
-            factor = (i-self.index)/(middleindex-self.index)
-            self.lsound[self.whichsound][i] = self.lsound[self.whichsound][i] * (1 - factor) + samplel[i-self.index] * factor
-            self.rsound[self.whichsound][i] = self.rsound[self.whichsound][i] * (1 - factor) + sampler[i-self.index] * factor
+        # for i in range(self.index,middleindex):
+        #     factor = (i-self.index)/(middleindex-self.index)
+        #     self.lsound[self.whichsound][i] = self.lsound[self.whichsound][i] * (1 - factor) + samplel[i-self.index] * factor
+        #     self.rsound[self.whichsound][i] = self.rsound[self.whichsound][i] * (1 - factor) + sampler[i-self.index] * factor
 
 
         # fig,ax = plt.subplots()
-        # ax.plot(self.lsound[self.whichsound][middleindex:finalindex])
+        # ax.plot(self.lsound[self.whichsound][int(finalindex*0.8):finalindex])
         # plt.show()
 
 

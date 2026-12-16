@@ -33,8 +33,8 @@ class Player(GameObject):
     def __init__(self,phys,colour = "red",d=0):
         super().__init__(phys,colour)
         self.phys.direction = d
-        self.speed = 0.5
-        self.rspeed = 0.25
+        self.speed = 0.25
+        self.rspeed = 0.125
         self.interactlastframe = False
         self.interact = False
 

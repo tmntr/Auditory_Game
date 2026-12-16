@@ -88,8 +88,6 @@ class Physical:
         if self.side == "l":
 
             sideways = max([0,math.sin(bearing)])
-            if random.randint(1,10) == 1 and isinstance(op,Physical):
-                print(f"{bearing},{sideways}")
         else:
             sideways =  max([0,-math.sin(bearing)])
         #sideways = abs(math.sin(bearing))
@@ -98,8 +96,7 @@ class Physical:
         if frontness < 0:
             factor *= frontness
 
-        '''if random.randint(1, 50) == 1:
-            print(f"frontness: {frontness}, sideways: {sideways}")'''
+
 
         return factor
 
@@ -248,4 +245,3 @@ class PhysHead:
 if __name__ == '__main__':
     rectangle = RectPhysical(0,0,4,2)
     point = Physical(5,3)
-    print(rectangle.findNearestPoint(point))

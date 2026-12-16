@@ -3,21 +3,20 @@ import math
 import random
 import physicsing
 
-
-
-def attenuate_sample(sample,sf,Fs = 44100):
+def open_fft_sample(sample,Fs=44100):
     T = 1 / Fs
     N = len(sample)
+
     fftedsignal = np.fft.fft(sample, N, norm='forward')
-    # print(fftedsignal)
+    return fftedsignal,N
+
+def attenuate_ffted(fftedsignal,N,sf,Fs = 44100):
     newsignal = np.zeros(N, dtype=np.complex128)
-    freq = np.fft.fftfreq(N, T)
+    freq = np.fft.fftfreq(N, 1/Fs)
     for i in range(len(fftedsignal)):
         newsignal[i] = fftedsignal[i] * (physicsing.quick_attenuate(sf,freq[i]))
 
-    new_sample = np.real(np.fft.ifft(newsignal, N, norm='forward'))
-
-    return new_sample
+    return newsignal
 
 def alterValueByDecibels(value, decibels):
     return value*10**(decibels/10)
@@ -47,28 +46,52 @@ def hipass(sample,lowerbound,amount,Fs = 44100):
     return new_sample
 
 
-def phase_shift(sample,amount,Fs = 44100):
+
+def hipass_ffted(fftedsignal,N,lowerbound,Fs = 44100):
     T = 1 / Fs
-    N = len(sample)
-    fftedsignal = np.fft.fft(sample, N, norm='forward')
-    # print(fftedsignal)
+    N = len(fftedsignal)
+    freq = np.fft.fftfreq(N, T)
+    found = False
+    i = len(freq)
+    j = 0
+    k = (i+j)//2
+    while not found:
+        if freq[k] > lowerbound:
+             j = k
+
+
+
+
+
+def phase_shift_ffted(fftedsignal,N,amount,Fs = 44100):
+    T = 1 / Fs
+
     newsignal = np.zeros(N, dtype=np.complex128)
     freq = np.fft.fftfreq(N, T)
+    #print(min(np.abs(fftedsignal)))
     for i in range(len(fftedsignal)):
-        current_phase = np.angle(fftedsignal[i])
-        newphase = current_phase+amount
-        magnitude = abs(fftedsignal[i])
-        newthing = magnitude*np.cos(newphase)+1.0j*magnitude*np.sin(newphase)
-        print(np.angle(newthing)-current_phase)
-
-        # if random.randint(1,10000) == 1:
-        #     print(f"{fftedsignal[i]}, {newthing}")
-        newsignal[i] = newthing
+        if abs(fftedsignal[i]) > 10**-8:
+            current_phase = np.angle(fftedsignal[i])
+            newphase = (current_phase-amount)%(2*math.pi)
+            magnitude = abs(fftedsignal[i])
+            newthing = magnitude*np.cos(newphase)+1.0j*magnitude*np.sin(newphase)
 
 
-    new_sample = np.real(np.fft.ifft(newsignal, N, norm='forward'))
+            # if random.randint(1,10000) == 1:
+            #     print(f"{fftedsignal[i]}, {newthing}")
+            newsignal[i] = newthing
+
+
+    return newsignal
+
+
+def close_fft_sample(signal,N,Fs=44100):
+    T = 1 / Fs
+
+    new_sample = np.real(np.fft.ifft(signal, N, norm='forward'))
 
     return new_sample
+
 
 
 

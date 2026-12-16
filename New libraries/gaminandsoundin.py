@@ -2,6 +2,7 @@ import pygame
 import time
 import random
 import threading
+import os
 
 from spacing import Physical,PhysHead,RectPhysical
 from gaming import Player,Switch,screensettings,Wall,Link,REALWIDTH,REALHEIGHT,MULTIPLIER
@@ -24,6 +25,8 @@ class User:
     @property
     def right(self):
         return self.head.physhead.rear
+
+
 
 
 class AudioSwitch:
@@ -86,7 +89,7 @@ class Game:
         rectPhys = RectPhysical(x,y,w,h,0.5)
         wall = AudioWall(rectPhys)
         wall.sounder.set_sound_as_file(soundname,0,0.1)
-        wall.sounder.set_sound_as_file('walkwall.wav',1,0.1)
+        wall.sounder.set_sound_as_file('defaultwalkwall.wav',1,0.1)
         self.sounders.append(wall)
 
     def plot_point(self,screen,x,y):
@@ -94,13 +97,13 @@ class Game:
 
         apx = x + REALWIDTH / 2
         apy = -1 * y + REALHEIGHT / 2
-        pygame.draw.circle(screen, 'blue', (apx * MULTIPLIER, apy * MULTIPLIER), 1)
+        pygame.draw.circle(screen, 'blue', (apx * MULTIPLIER, apy * MULTIPLIER), 5)
 
     def one_time_play(self,x,y,soundname,w0 = 0.3):
         self.disembodiedsounds.append(Disembodied(x, y, soundname,False,w0))
 
-    def add_disembodied_voice(self,x,y,soundname):
-        self.disembodiedsounds.append(Disembodied(x, y, soundname,True))
+    def add_disembodied_voice(self,x,y,soundname,w0=0.1):
+        self.disembodiedsounds.append(Disembodied(x, y, soundname,True,w0))
 
     def draw(self,screen):
 
@@ -111,6 +114,8 @@ class Game:
 
         for thing in self.sounders:
             thing.gameObject.draw(screen)
+        for thing in self.disembodiedsounds:
+            self.plot_point(screen,thing.phys.x,thing.phys.y)
 
 
     def sound(self):
@@ -125,7 +130,7 @@ class Game:
             newlink = Link(self.sounders[index1].gameObject,self.sounders[index2].gameObject)
             self.links.append(newlink)
 
-def text_to_game(textfile,game):
+def text_to_game(directory,game):
     '''
 
     Parameters
@@ -139,7 +144,10 @@ def text_to_game(textfile,game):
     reads switch position based on 'switch,x,y,startstate,soundname'
     reads linked objects based on indices from the order they were created
     '''
-    with open(textfile,'r') as filey:
+    currentpath = os.getcwd()
+    direct = os.path.join(currentpath,directory)
+    file = os.path.join(direct,'setup.txt')
+    with open(file,'r') as filey:
         for line in filey.readlines():
             liney = line.strip()
             contents = liney.split(',')
@@ -151,7 +159,7 @@ def text_to_game(textfile,game):
                 w = float(contents[3])
                 h = float(contents[4])
                 if len(contents) >= 6:
-                    soundname = contents[5]
+                    soundname = os.path.join(direct,contents[5])
                 else:
                     soundname = 'defaultwall.wav'
                 game.add_wall(x,y,w,h,soundname)
@@ -160,12 +168,18 @@ def text_to_game(textfile,game):
                 x = float(contents[1])
                 y = float(contents[2])
                 startstate = bool(contents[3])
-                soundname = contents[4]
+                soundname = os.path.join(direct,contents[4])
                 game.add_switch(x,y,startstate,soundname)
             elif contents[0] == 'link':
                 index1 = int(contents[1])
                 index2 = int(contents[2])
                 game.link(index1,index2)
+            elif contents[0] == 'disembodied':
+                x = float(contents[1])
+                y = float(contents[2])
+                w0 = float(contents[3])
+                soundname = os.path.join(direct,contents[4])
+                game.add_disembodied_voice(x,y,soundname,w0)
 
 
 
@@ -179,7 +193,7 @@ flynn = User("Flynn")
 
 theGame = Game(flynn)
 
-text_to_game('setup.txt',theGame)
+text_to_game('concert',theGame)
 
 #theGame.add_switch(0.1, 0, True, 'nestednicewaves.wav')
 # theGame.add_wall(-4,1,8,0.25,'nestednicewaves.wav')
@@ -214,7 +228,7 @@ def pygameCycle(game):
             game.running = False
             pygame.quit()
 
-        if timesincelastdraw > 1/40:
+        if timesincelastdraw > 1/10:
             game.draw(myScreen)
             pygame.display.flip()
             timesincelastdraw = 0

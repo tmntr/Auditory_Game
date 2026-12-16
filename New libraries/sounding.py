@@ -3,6 +3,7 @@ import pyaudio
 from wavio import read
 from spacing import Physical,PhysHead,RectPhysical
 import physicsing
+import matplotlib.pyplot as plt
 import ffting
 import math
 import time
@@ -71,7 +72,7 @@ class Sounder:
         self.phys = phys
         self.nextimportantframe = 0
         self.profiler = Profiler(phys)
-        self.updatespeed = SR//20
+        self.updatespeed = SR//40
         self.looping = looping
         self.done = False
 
@@ -134,6 +135,7 @@ class Sounder:
         if self.index > len(self.sounds[self.whichsound]):
             if self.looping:
                 self.index = 0
+                self.playing = True
             else:
                 self.done = True
 
@@ -166,15 +168,33 @@ class Sounder:
 
 
     def profile(self,listener):
-        if self.index % self.updatespeed  == 0:
-            if self.index + self.updatespeed > len(self.sounds[self.whichsound]):
-                finalindex = len(self.sounds[self.whichsound])
-            else:
-                finalindex = self.index + self.updatespeed
-            sample = np.array(self.sounds[self.whichsound][self.index:finalindex])
-            (samplel,sampler) = self.profiler.profile(sample,listener)
-            self.lsound[self.whichsound][self.index:finalindex] = samplel
-            self.rsound[self.whichsound][self.index:finalindex] = sampler
+        if self.index + 2*self.updatespeed > len(self.sounds[self.whichsound]):
+
+            finalindex = len(self.sounds[self.whichsound])
+            middleindex = (self.index + finalindex)//2
+        else:
+            middleindex = self.index + self.updatespeed
+            finalindex = self.index + 2*self.updatespeed
+        sample = np.array(self.sounds[self.whichsound][self.index:finalindex])
+        (samplel,sampler) = self.profiler.profile(sample,listener)
+
+
+
+        middle = middleindex-self.index
+        self.lsound[self.whichsound][middleindex:finalindex] = samplel[middle:]
+        self.rsound[self.whichsound][middleindex:finalindex] = sampler[middle:]
+
+        for i in range(self.index,middleindex):
+            factor = (i-self.index)/(middleindex-self.index)
+            self.lsound[self.whichsound][i] = self.lsound[self.whichsound][i] * (1 - factor) + samplel[i-self.index] * factor
+            self.rsound[self.whichsound][i] = self.rsound[self.whichsound][i] * (1 - factor) + sampler[i-self.index] * factor
+
+
+        # fig,ax = plt.subplots()
+        # ax.plot(self.lsound[self.whichsound][middleindex:finalindex])
+        # plt.show()
+
+
 
 
 
@@ -191,7 +211,7 @@ class Profiler:
         newsample = soundsample*scalefactor
         return newsample
 
-    def attenuateoverdistance(self,soundsample,ophys,substance = 'air'):
+    '''def attenuateoverdistance(self,soundsample,ophys,substance = 'air'):
         distance = self.phys.dist(ophys)
         atco = physicsing.ac(substance)
         sf = physicsing.attenuate_scale_factor(atco,distance)
@@ -200,8 +220,7 @@ class Profiler:
 
     def hrtf(self,soundsample,ophys):
         factor = ophys.how_obstructed_by_head(self.phys)
-        if random.randint(1,100) == 1 and isinstance(self.phys,Physical):
-            print(f"{factor},{ophys.side}")
+
 
 
         newsample = ffting.triangleboostfreq(soundsample,2000,5000,2700,(factor)*17)
@@ -210,27 +229,43 @@ class Profiler:
 
         return newsample
 
-    def phasereverse(self,soundsample,ophys):
+    def phasereverse(self,soundsample,ophys,mult):
          # if not ophys.is_infront(self.phys):
          #    return soundsample * -1
          # else:
          #     return soundsample
         bearing = ophys.get_relative_bearing(self.phys)
-        newsample = ffting.phase_shift(soundsample,bearing)
+        newsample = ffting.phase_shift(soundsample,bearing*mult)
+        return newsample'''
+
+    def process(self,soundsample,ophys,mult,substance = 'air'):
+        bearing = ophys.get_relative_bearing(self.phys)
+
+        distance = self.phys.dist(ophys)
+        atco = physicsing.ac(substance)
+        sf = physicsing.attenuate_scale_factor(atco, distance)
+
+        signal,N = ffting.open_fft_sample(soundsample)
+        signal = ffting.attenuate_ffted(signal,N,sf)
+        #signal = ffting.phase_shift_ffted(signal,N,bearing*mult)
+
+        newsample = ffting.close_fft_sample(signal,N)
+        # if ophys.is_infront(self.phys) and ophys.side == 'l':
+        #     newsample *= -1
+
+
         return newsample
 
     def profile(self,sample,listener):
         if isinstance(listener,(Head)):
             samplel = sample
             samplel = self.invsquare(samplel,listener.physl)
-            samplel = self.attenuateoverdistance(samplel,listener.physl,'air')
-            #samplel = self.hrtf(samplel,listener.physl)
-            samplel = self.phasereverse(samplel,listener.physl)
+            samplel = self.process(samplel,listener.physl,1/2)
             sampler = sample
-            sampler = self.invsquare(sampler,listener.physr)
-            sampler = self.attenuateoverdistance(sampler,listener.physr,'air')
+            sampler = self.invsquare(sampler, listener.physr)
+            sampler = self.process(sampler, listener.physr, -1 / 2)
 
-            #sampler = self.hrtf(sampler,listener.physr)
+
         else:
             sample = self.invsquare(sample,listener.phys)
             sample = self.attenuateoverdistance(sample,listener.phys,'air')

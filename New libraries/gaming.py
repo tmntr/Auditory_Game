@@ -114,24 +114,38 @@ class Player(GameObject):
 
 
 class Link:
-    def __init__(self,thing1,thing2):
+    def __init__(self,thing1,thing2,game,invert = False):
         self.thing1 = thing1
         self.thing2 = thing2
-        self.thing2.state = self.thing1.state
+        if invert:
+            self.thing2.updatestate(not(self.thing1.state),game)
+        else:
+            self.thing2.updatestate(self.thing1.state,game)
         self.thing1laststate = thing1.state
         self.thing2laststate = thing2.state
+        self.invert = invert
 
 
 
     def update(self,game):
-        if self.thing1.state != self.thing1laststate:
-            self.thing2.updatestate(self.thing1.state,game)
-            self.thing1laststate = self.thing1.state
-            self.thing2laststate = self.thing2.state
-        if self.thing2.state != self.thing2laststate:
-            self.thing1.updatestate(self.thing2.state,game)
-            self.thing1laststate = self.thing1.state
-            self.thing2laststate = self.thing2.state
+        if not self.invert:
+            if self.thing1.state != self.thing1laststate:
+                self.thing2.updatestate(self.thing1.state,game)
+                self.thing1laststate = self.thing1.state
+                self.thing2laststate = self.thing2.state
+            if self.thing2.state != self.thing2laststate:
+                self.thing1.updatestate(self.thing2.state,game)
+                self.thing1laststate = self.thing1.state
+                self.thing2laststate = self.thing2.state
+        else:
+            if self.thing1.state != self.thing1laststate:
+                self.thing2.updatestate(not(self.thing1.state),game)
+                self.thing1laststate = self.thing1.state
+                self.thing2laststate = self.thing2.state
+            if self.thing2.state != self.thing2laststate:
+                self.thing1.updatestate(not(self.thing2.state),game)
+                self.thing1laststate = self.thing1.state
+                self.thing2laststate = self.thing2.state
 
 
 
@@ -146,7 +160,7 @@ class Switch(GameObject):
 
     def updatestate(self,newstate,game):
         self.state = not newstate
-        self.switch()
+        self.switch(game)
 
     def switch(self,game):
         x = self.phys.x

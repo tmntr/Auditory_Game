@@ -1,3 +1,6 @@
-player,0,1
-wall,-2,-3,0.125,5
-
+player,0,0
+disembodied,0,2,1,Clarinet.wav
+disembodied,-1,2,2,Cellos.wav
+disembodied,2,3,3,Harp.wav
+disembodied,0,3,2,Bass.wav
+disembodied,-2,3,4,Vibraphone.wav

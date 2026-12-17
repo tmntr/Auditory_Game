@@ -1,0 +1,6 @@
+player,0,3
+switch,0.5,3,True,spaceshipbeepingcontrols.wav
+wall,-1,2,2,0.25,spaceshipwall.wav,airRushingOut.wav,False
+link,0,1,False
+switch,-0.5,1,True,spaceshipbeepingcontrols.wav
+link,0,2,False

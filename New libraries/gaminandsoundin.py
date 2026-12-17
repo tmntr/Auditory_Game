@@ -85,11 +85,13 @@ class Game:
         switch.sounder.set_sound_as_file(soundname,0,0.2)
         self.sounders.append(switch)
 
-    def add_wall(self,x,y,w,h,soundname):
+    def add_wall(self,x,y,w,h,soundname,alternatesoundname,startstate):
         rectPhys = RectPhysical(x,y,w,h,0.5)
         wall = AudioWall(rectPhys)
-        wall.sounder.set_sound_as_file(soundname,0,0.1)
-        wall.sounder.set_sound_as_file('defaultwalkwall.wav',1,0.1)
+        wall.sounder.set_sound_as_file(soundname,0,0.5)
+        wall.sounder.set_sound_as_file(alternatesoundname,1,0.5)
+        wall.gameObject.rectPhys.colliding = startstate
+        wall.gameObject.state = startstate
         self.sounders.append(wall)
 
     def plot_point(self,screen,x,y):
@@ -125,9 +127,9 @@ class Game:
             thing.sounder.cycle(self.user.head)
         self.user.head.listen()
 
-    def link(self,index1,index2):
+    def link(self,index1,index2,invert):
         if index1 < len(self.sounders) and index2 < len(self.sounders):
-            newlink = Link(self.sounders[index1].gameObject,self.sounders[index2].gameObject)
+            newlink = Link(self.sounders[index1].gameObject,self.sounders[index2].gameObject,self,invert)
             self.links.append(newlink)
 
 def text_to_game(directory,game):
@@ -141,7 +143,7 @@ def text_to_game(directory,game):
     -------
     reads player position based only on 'player,x,y'
     reads wall positions based on 'wall,x,y,w,h,soundname'
-    reads switch position based on 'switch,x,y,startstate,soundname'
+    reads switch position based on 'switch,x,y,startstate,soundname,alternatesoundname(optional)'
     reads linked objects based on indices from the order they were created
     '''
     currentpath = os.getcwd()
@@ -162,7 +164,17 @@ def text_to_game(directory,game):
                     soundname = os.path.join(direct,contents[5])
                 else:
                     soundname = 'defaultwall.wav'
-                game.add_wall(x,y,w,h,soundname)
+                if len(contents) >= 7:
+                    secondsoundname = os.path.join(direct,contents[6])
+                    if len(contents) >= 8:
+                        startstate = os.path.join(direct,contents[7])
+                    else:
+                        startstate = True
+                else:
+                    secondsoundname = 'defaultwalkwall.wav'
+                    startstate = True
+
+                game.add_wall(x,y,w,h,soundname,secondsoundname,startstate)
 
             elif contents[0] == 'switch':
                 x = float(contents[1])
@@ -173,7 +185,9 @@ def text_to_game(directory,game):
             elif contents[0] == 'link':
                 index1 = int(contents[1])
                 index2 = int(contents[2])
-                game.link(index1,index2)
+                if len(contents) >= 4:
+                    invert = bool(contents[3])
+                game.link(index1,index2,invert)
             elif contents[0] == 'disembodied':
                 x = float(contents[1])
                 y = float(contents[2])
@@ -193,7 +207,7 @@ flynn = User("Flynn")
 
 theGame = Game(flynn)
 
-text_to_game('concert',theGame)
+text_to_game('spaceship',theGame)
 
 #theGame.add_switch(0.1, 0, True, 'nestednicewaves.wav')
 # theGame.add_wall(-4,1,8,0.25,'nestednicewaves.wav')

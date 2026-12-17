@@ -174,22 +174,25 @@ class Sounder:
         else:
             middleindex = self.index + self.updatespeed
             finalindex = self.index + 2*self.updatespeed
-        sample = np.array(self.sounds[self.whichsound][self.index:finalindex])
-        (samplel,sampler) = self.profiler.profile(sample,listener)
+        if finalindex-self.index < 10:
+            pass
+        else:
+            sample = np.array(self.sounds[self.whichsound][self.index:finalindex])
+            (samplel,sampler) = self.profiler.profile(sample,listener)
 
-        delayl,delayr = self.finddelays(listener)
-        offsetl,offsetr = int(delayl*SR),int(delayr*SR)
-        #middle = middleindex-self.index
-        if offsetr + finalindex < len(self.sounds[self.whichsound]):
-            self.rsound[self.whichsound][self.index+offsetr:finalindex+offsetr] = sampler[:]
-        else:
-            residual = offsetr+finalindex-len(self.sounds[self.whichsound])
-            self.rsound[self.whichsound][self.index+offsetr:] = sampler[:-residual]
-        if offsetl + finalindex < len(self.sounds[self.whichsound]):
-            self.lsound[self.whichsound][self.index+offsetl:finalindex+offsetl] = samplel[:]
-        else:
-            residual = offsetl + finalindex - len(self.sounds[self.whichsound])
-            self.lsound[self.whichsound][self.index+offsetl:] = samplel[:-residual]
+            delayl,delayr = self.finddelays(listener)
+            offsetl,offsetr = int(delayl*SR),int(delayr*SR)
+            #middle = middleindex-self.index
+            if offsetr + finalindex < len(self.sounds[self.whichsound]):
+                self.rsound[self.whichsound][self.index+offsetr:finalindex+offsetr] = sampler[:]
+            else:
+                residual = offsetr+finalindex-len(self.sounds[self.whichsound])
+                self.rsound[self.whichsound][self.index+offsetr:] = sampler[:-residual]
+            if offsetl + finalindex < len(self.sounds[self.whichsound]):
+                self.lsound[self.whichsound][self.index+offsetl:finalindex+offsetl] = samplel[:]
+            else:
+                residual = offsetl + finalindex - len(self.sounds[self.whichsound])
+                self.lsound[self.whichsound][self.index+offsetl:] = samplel[:-residual]
 
 
         # for i in range(self.index,middleindex):
